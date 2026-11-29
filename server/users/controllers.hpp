@@ -25,6 +25,7 @@ public:
     Response get_personal_info(const std::string& body);
     Response get_all_users();
     Response login(const std::string& body);
+    Response pong(const std::string& body);
 
     bool update_user(int id, UpdateUserRequest& uur);
     bool delete_user(int id);

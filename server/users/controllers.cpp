@@ -8,11 +8,9 @@ Users::CreateUserRequest Users::UserController::parseCreateUserRequest(const std
     };
 
     if(cur.username == "") {
-        std::cout << "HOW DO U WANT TO CREATE USER WITHOUT USERNAME\n";
         throw std::runtime_error("username is not specified");
     }
     if(cur.password == "") {
-        std::cout << "HOW DO U WANT TO CREATE USER WITHOUT PASSWORD\n";
         throw std::runtime_error("password is not specified");
     }
     return cur;
@@ -22,11 +20,9 @@ Users::LoginUserRequest Users::UserController::parseLoginUserRequest(const std::
     auto body_items = to_map(body);
     Users::LoginUserRequest lur{body_items["username"], body_items["password"]};
     if(lur.username.empty()) {
-        std::cout << "HOW DO U WANT TO LOGIN USER WITHOUT USERNAME\n";
         throw std::runtime_error("username is not specified");
     }
     if(lur.password.empty()) {
-        std::cout << "HOW DO U WANT TO LOGIN USER WITHOUT PASSWORD\n";
         throw std::runtime_error("password is not specified");
     }
 
@@ -98,12 +94,12 @@ Response Users::UserController::get_personal_info(const std::string &body) {
 
     auto tokens = storage.get_all<Token>(sqlite_orm::where(sqlite_orm::c(&Token::user_id) == user_id));
     if(tokens.empty()) {
-        return MessageResponse(403, "You have no access");
+        return MessageResponse(401, "You have no access");
     }
     auto token = *tokens.begin();
     
     if(token.expires < std::time(nullptr)) {
-        return MessageResponse(400, "your session is over, relogin");
+        return MessageResponse(401, "your session is over, relogin");
     }
     if(hash_token(str_token) != token.hashed_token) {
         return MessageResponse(403, "Access denied");
@@ -158,5 +154,38 @@ Response Users::UserController::login(const std::string& body) {
         storage.insert<Token>(token);
         return Response(200, {}, "{\"token\":\"" + str_token + "\"}");
     }
-    return MessageResponse(400, "password is invalid");
+    return MessageResponse(401, "password is invalid");
+}
+
+Response Users::UserController::pong(const std::string& body) {
+    auto payload = to_map(body);
+    std::string str_user_id = payload["user_id"];
+    std::string str_token = payload["token"];
+    int user_id = string_to_int(str_user_id);
+    if(str_user_id.empty() || str_token.empty() || user_id == 0) {
+        return MessageResponse(401, "user id or token are not specified");
+    }
+
+    auto tokens = storage.get_all<Token>(sqlite_orm::where(sqlite_orm::c(&Token::user_id) == user_id));
+    if(tokens.empty()) {
+        return MessageResponse(401, "You have no access");
+    }
+    auto token = *tokens.begin();
+    if(token.expires < std::time(nullptr)) {
+        return MessageResponse(401, "your session is over, relogin");
+    }
+    if(hash_token(str_token) != token.hashed_token) {
+        return MessageResponse(403, "Access denied");
+    }
+    try {
+        storage.update_all(
+            sqlite_orm::set(sqlite_orm::c(&User::last_online) = std::time(nullptr)),
+            sqlite_orm::where(sqlite_orm::c(&User::id) == token.user_id)
+        );
+        return MessageResponse(200, "ay sup");
+    } catch(const std::system_error& e) {
+        return MessageResponse(404, "cant find dis vanila");
+    } catch(...) {
+        return MessageResponse(400, "Unknow error wtf");
+    }
 }

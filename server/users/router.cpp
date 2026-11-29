@@ -34,5 +34,8 @@ Response Users::route(const Request& req, Storage &storage) {
     if(starts_with(postfix, "login") && req.get_method() == "POST") {
         return uctrl.login(req.get_body());
     }
+    if(starts_with(postfix, "ping") && req.get_method() == "POST"){
+        return uctrl.pong(req.get_body());
+    }
     return MessageResponse(404, "unknown route");
 }
