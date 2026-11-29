@@ -31,7 +31,7 @@ Requests::Response Chats::ChatController::get_chat_from(const std::string& body)
     Chats::AuthenticatedUserRequest req = {data["token"], data["user_id"]};
 
     if(req.is_empty() || !check_auth(req.user_id, req.token)) {
-        return Requests::MessageResponse(403, "ur no t uthenticcc(");
+        return Requests::MessageResponse(401, "ur no t uthenticcc(");
     }
     
     // user_id chat_id
@@ -86,7 +86,7 @@ Requests::Response Chats::ChatController::create_chat(const std::string& body) {
     // хз, поприколу
     Chats::CreateChatRequest ccr = {json["user_id"], json["token"], json["title"], json["is_group"]};
     if (ccr.is_empty() || !check_auth(ccr.user_id, ccr.token) ) {
-        return Requests::MessageResponse(404, "SUKA T bI 4E O T II P A B N V" );
+        return Requests::MessageResponse(403, "Hm hm, hmmm, ok" );
     }
     
     try {
@@ -116,7 +116,9 @@ Requests::Response Chats::ChatController::create_message(const std::string& body
     if (aur.is_empty() || !check_auth(aur.user_id, aur.token)
                       or json["chat_id"].empty() || json["user_id"].empty()
                          or json["text"].empty() || json["time"].empty()) {
-        return Requests::MessageResponse(404, "подкинули" );
+        // 403 же форбидден или че
+        // а четрыеста адин типа анауthэнтикэйтед
+        return Requests::MessageResponse(403, "подкинули" );
     }
     
     Message msg {-1, string_to_int(json["chat_id"]), string_to_int(json["user_id"]),
@@ -194,6 +196,9 @@ Requests::Response Chats::ChatController::add_user(const std::string& body) {
 }
 
 Requests::Response Chats::ChatController::send_file(const std::string& body) {
+    // бла, добавлю это в туду, хотя кто решится сделать это дербо
+    // гг
+    // ладно, в далеой будуще мб сделаю хотя нет, не хочу
     return Requests::MessageResponse(200, "Сделаем выд что все ок, окей?");
 }
 
@@ -210,7 +215,7 @@ Requests::Response Chats::ChatController::change_user_role(const std::string& bo
 
     if(aur.is_empty() || !check_auth(aur.user_id, aur.token) || 
         json["role"].empty() || json["chat_id"].empty() || json["target_user_id"].empty()) {
-            return Requests::MessageResponse(404, "ZNAET kto?");
+            return Requests::MessageResponse(404, "проблемки с формой бро");
         }
     try {
         auto cur_user = storage.get_all<ChatMember>(
@@ -220,7 +225,7 @@ Requests::Response Chats::ChatController::change_user_role(const std::string& bo
             )
         );
         if(cur_user.empty() || cur_user[0].role != "admin") {
-            return Requests::MessageResponse(400, "UZHE BOUC");
+            return Requests::MessageResponse(403, "форибдедн");
         }
         auto target_members = storage.get_all<ChatMember>(
             sqlite_orm::where(
@@ -230,11 +235,11 @@ Requests::Response Chats::ChatController::change_user_role(const std::string& bo
         );
 
         if (target_members.empty()) {
-            return Requests::MessageResponse(404, "hz pochemu");
+            return Requests::MessageResponse(404, "Не надены ползователсы");
         }
         auto member = target_members[0];
         if(member.role == json["role"]) {
-            return Requests::MessageResponse(200, "Already changes wtf bro");
+            return Requests::MessageResponse(200, "Already changed wtf bro");
         }
         if(json["role"] == "admin") {
             member.role = "admin";
@@ -242,7 +247,7 @@ Requests::Response Chats::ChatController::change_user_role(const std::string& bo
         if(json["role"] == "member") {
             member.role = "member";
         } else {
-            return Requests::MessageResponse(404, "Dont know dis rol");
+            return Requests::MessageResponse(404, "Dont know dis; - Dis what?");
         }
         storage.update(target_members[0]);
 
@@ -261,6 +266,7 @@ Requests::Response Chats::ChatController::get_chat(const std::string& body) {
 
     json["time"] = "13.11.2026T19:40:00"; // Это щас у меня столько время
     // бля уже 13.11.2026T19:41:00
+    // а ща ваще 29.11.2026T20:30:00
     std::string new_body = map_to_string(json);
     return get_chat_from(new_body);
 }
@@ -284,7 +290,7 @@ Requests::Response Chats::ChatController::get_users_chat(const std::string& body
         );
 
         if(members.empty()) {
-            return Requests::MessageResponse(400, "FF");
+            return Requests::MessageResponse(404, "FF");
         }
         bool in_chat = false;
         for (auto member : members) {
@@ -296,11 +302,11 @@ Requests::Response Chats::ChatController::get_users_chat(const std::string& body
         if(!in_chat) {
             return Requests::MessageResponse(403, "U are not fkn member get the fuck out bruh");
         }
-        return Requests::Response(67, {}, ChatMembersResponse(members[0].chat_id, members).to_json());
+        return Requests::Response(200, {}, ChatMembersResponse(members[0].chat_id, members).to_json());
     }catch(const std::runtime_error& e){
         return Requests::MessageResponse(404, e.what());
     } catch(...){
-        return Requests::MessageResponse(404, "What if it throws someth else");
+        return Requests::MessageResponse(400, "Так то до сюда не должно доти ну допустим");
     }
 }
 
@@ -313,7 +319,7 @@ Requests::Response Chats::ChatController::delete_chat(const std::string& body) {
     auto json = to_map(body);
 
     AuthenticatedUserRequest aur {json["token"], json["user_id"]};
-    if(aur.is_empty() || json["chat_id"].empty()) {
+    if(aur.is_empty() || json["chat_id"].empty() || !check_auth(aur.user_id, aur.token)) {
         return Requests::MessageResponse(400, "FUck u");
     }
     try{
@@ -331,7 +337,7 @@ Requests::Response Chats::ChatController::delete_chat(const std::string& body) {
     } catch(const std::runtime_error& e) {
         return Requests::MessageResponse(404, e.what());
     } catch(...) {
-        return Requests::MessageResponse(400, "я закончил это дермо");
+        return Requests::MessageResponse(400, "f");
     }
-    return Requests::MessageResponse(200, "УРАА");
+    return Requests::MessageResponse(200, "Это лишь начало");
 }
