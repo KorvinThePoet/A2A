@@ -48,9 +48,7 @@ struct MessageResponse : Message{
         // типа в  json тогда получится {..., "text": "Arthur's code....}
         // и типа плохо навперное ну это надао с асланом разговаривать
         json_shi["text"] = this->text;
-        // сделать чтобы std::time_t в че то типа DD:MM:YY HH:MM:SS
-        // ну как то пофик мине
-        // кто-то сделайте пжж
+        json_shi["create_at"] = get_iso_timestamp(this->created_at);
         std::map<std::string, std::string> files_map;
         for(int i = 0; i < attached_files.size(); ++i) {
             files_map[std::to_string(i)] = FileResponse(attached_files[i]).to_json();

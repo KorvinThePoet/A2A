@@ -1,6 +1,16 @@
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import List, Optional
-
+import enum
+"""
+    0 - READ: прочитано / принято сервером
+    1 - SENT_UNREAD: отправлено, но не прочитано (фича на будущее)
+    2 - WAITING_TO_SEND: в очереди на отправку
+"""
+class MessageStatus(enum.Enum):
+    READ = 0
+    SENT_UNREAD = 1
+    WAITING_TO_SEND = 2
 @dataclass
 class User:
     id: int
@@ -16,16 +26,19 @@ class Message:
     id: int
     sender_id: int
     content: str
-    timestamp: Optional[str] = None
-    is_read: bool = False
-
+    status: MessageStatus
+    created_at: Optional[datetime] = None
     @classmethod
     def from_dict(cls, data: dict) -> "Message":
+        ts = data.get("created_at")
+        if ts and isinstance(ts, str):
+            # парсинг ISO 8601 формата
+            ts = datetime.fromisoformat(ts.replace('Z', '+00:00'))
         return cls(id = data["id"],
                    sender_id = data["sender_id"],
                    content = data["content"],
-                   timestamp = data.get("timestamp"),
-                   is_read = data.get("is_read", False)
+                   created_at = ts,
+                   status= MessageStatus.READ
                    )
 
 

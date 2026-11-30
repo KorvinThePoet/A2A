@@ -4,7 +4,7 @@ from typing import List, Optional
 from PyQt6.QtWidgets import QWidget
 from PyQt6 import uic
 from PyQt6.QtCore import Qt
-from mymodels import Chat, Message, User
+from mymodels import Chat, Message, User, MessageStatus
 from chat_manager import ChatManager
 from PyQt6.QtWidgets import QWidget, QSizePolicy
 
@@ -288,7 +288,8 @@ class MainWindow(QWidget):
         new_msg = Message(
             id=int(time.time() * 1000),  # Временный ID до ответа от сервера
             sender_id=self.manager.current_user_id,
-            content=text
+            content=text,
+            status=MessageStatus.WAITING_TO_SEND
         )
         self.manager.add_message(self.active_chat_id, new_msg)
 

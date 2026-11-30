@@ -27,3 +27,5 @@ std::string formatTime(std::time_t rawTime);
 // эти функции под спасом придумывали
 std::string hash_password(const std::string& password);
 std::string hash_token(const std::string& token);
+// Функция для преобразования time_t в ISO 8601 (UTC)
+std::string get_iso_timestamp(time_t timestamp);

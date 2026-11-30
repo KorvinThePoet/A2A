@@ -198,3 +198,12 @@ std::string formatTime(std::time_t rawTime) {
     
     return oss.str();
 }
+std::string get_iso_timestamp(time_t timestamp) {
+    struct tm tm_buf;
+    // gmtime_r - потокобезопасная версия gmtime (для Linux/macOS)
+    gmtime_r(&timestamp, &tm_buf); 
+    char buf[30];
+    // Формат: YYYY-MM-DDTHH:MM:SSZ
+    strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", &tm_buf);
+    return std::string(buf);
+}
