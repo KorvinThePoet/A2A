@@ -15,11 +15,13 @@
     "users":[
         {
             "id": 1,
-            "username": "Arthur"
+            "username": "Arthur",
+            "last_online": "30.11.2026T20:49:8"
         },
         {
             "id": 2,
-            "username": "Aslanbek"
+            "username": "Aslanbek",
+            "last_online": "29.11.2026T20:49:8"
         }
     ],
     "messages":[

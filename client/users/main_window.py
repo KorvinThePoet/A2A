@@ -16,15 +16,21 @@ class MainWindow(QWidget):
         uic.loadUi(ui_path, self)
 
         # Инициализируем менеджер данных и ID текущего открытого чата
+        # а че id написано капсом, давай не будем повышать голос
         self.manager = ChatManager(current_user_id=current_user_id)
+
+        # тут можно было просто
+        # self.active_chat_id : int | None = None без всяких optional
         self.active_chat_id: Optional[int] = None
 
         # 1. Создаем подложку-блокировщик на всё главное окно
+        # че такое падлошка
         self.overlay = QWidget(self)
         self.overlay.setStyleSheet("background-color: rgba(0, 0, 0, 120);")
         self.overlay.hide()
 
         # 2. Загружаем попапы внутрь подложки
+        # че блят
         popup_path = os.path.join(os.path.dirname(__file__), "ui_files/ChatOrGroup.ui")
         self.popup = QWidget(self.overlay)
         uic.loadUi(popup_path, self.popup)
@@ -56,6 +62,7 @@ class MainWindow(QWidget):
         self.chat_menu_popup.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
         # Запоминаем ID чата, по которому нажали правой кнопкой
+        # а если альцегемер
         self.selected_chat_id: Optional[int] = None
 
         self.chat_search_input.hide()
@@ -66,6 +73,7 @@ class MainWindow(QWidget):
 
 
         # Привязываем кнопки
+        # та ды што
         self.settings_btn.clicked.connect(self.open_settings_popup)
         self.createChat.clicked.connect(self.open_chat_or_group)
         self.popup.close_btn.clicked.connect(self.close_all_popups)
@@ -81,27 +89,64 @@ class MainWindow(QWidget):
         self.settings_popup.exit_btn.clicked.connect(self.exit)
 
         # Пример: загрузка тестового JSON при старте (потом замените на ответ от сервера)
+        # ну ладно рас просиш мена
         self.load_initial_data()
 
     def load_initial_data(self):
         sample_json = {
-            "chat_id": 1,
-            "title": "Arthur",
-            "users": [
-                {"id": 1, "username": "Arthur"},
-                {"id": 2, "username": "Aslanbek"}
-            ],
-            "messages": [
-                {"id": 1, "sender_id": 2, "content": "Hello!"},
-                {"id": 2, "sender_id": 1, "content": "Hey, how are you?"},
-                {"id": 2, "sender_id": 1, "content": "Hey?"},
-                {"id": 2, "sender_id": 1, "content": "YO why are you ignoring me?"},
-                {"id": 1, "sender_id": 2, "content": "Ди нах*й!"},
-                {"id": 1, "sender_id": 2, "content": "Зайбал писать!"},
-                {"id": 2, "sender_id": 1, "content": "I dont undrstnd u"},
+            "chats": [
+                {
+                    "chat_id": 1,
+                    "title": "Arthur",
+                    "users": [
+                        {"id": 1, "username": "Arthur", "last_online": "30.11.2026T20:56:33"},
+                        {"id": 2, "username": "Aslanbek", "last_online": "30.11.2026T20:56:33"}
+                    ],
+                    "messages": [
+                        {"id": 1, "sender_id": 2, "content": "Hello!"},
+                        {"id": 2, "sender_id": 1, "content": "Hey, how are you?"},
+                        {"id": 2, "sender_id": 1, "content": "Hey?"},
+                        {"id": 2, "sender_id": 1, "content": "YO why are you ignoring me?"},
+                        {"id": 1, "sender_id": 2, "content": "Ди нах*й!"},
+                        {"id": 1, "sender_id": 2, "content": "Зайбал писать!"},
+                        {"id": 2, "sender_id": 1, "content": "I dont undrstnd u"}
+                    ]
+                },
+                {
+                    "chat_id": 2,
+                    "title": "ДИНАСТИЯЯ",
+                    "users": [
+                        {"id": 1, "username": "Arthur", "last_online": "30.11.2026T20:56:33"},
+                        {"id": 2, "username": "Aslanbek", "last_online": "30.11.2026T20:56:33"}
+                    ],
+                    "messages": [
+                        {"id": 1, "sender_id": 2, "content": "Давалке МСК стерляю сиги кавбой!"},
+                        {"id": 2, "sender_id": 2, "content": "я киню тебя точно также"},
+                        {"id": 2, "sender_id": 2, "content": "только чуть чуть другой"},
+                        {"id": 2, "sender_id": 2, "content": "Стеснялась все снимать "},
+                        {"id": 2, "sender_id": 2, "content": "окей прикрой ебальник рукой?"},
+                        {"id": 2, "sender_id": 2, "content": "Я смотрю в зеркало все"},
+                        {"id": 2, "sender_id": 2, "content": "так же но не стану собой"},
+                        {"id": 1, "sender_id": 1, "content": "Люблю маскву"},
+                        {"id": 1, "sender_id": 1, "content": "но зайбали все москвоские шалавы!"},
+                        {"id": 2, "sender_id": 1, "content": "В уродстве вижу красоту"},
+                        {"id": 2, "sender_id": 1, "content": "В уродстве мая красота"},
+                        {"id": 2, "sender_id": 1, "content": "Теперь на вы ведь ты давно уже не та"},
+                        {"id": 2, "sender_id": 1, "content": "Давай я тебя порежу а ты мне выстрелишь в лоб"},
+                        {"id": 2, "sender_id": 1, "content": "Мы психопаты флексим так как будто завтра умрём"},
+                        {"id": 2, "sender_id": 1, "content": "Но это вряд ли поймал и белый дым чё-то чернит потолок"},
+                        {"id": 2, "sender_id": 1, "content": "На время завязал теперь"},
+                        {"id": 2, "sender_id": 1, "content": "Я курю так как будто никогда не умел чувство то, что я пиздец отупел"},
+                        {"id": 2, "sender_id": 1, "content": "Ты не стреляешь давай дам прицел сумма большая как будто я даун"},
+                        {"id": 2, "sender_id": 1, "content": "Бро не могу думать сегодня ты всё ещё там но не моя"},
+                        {"id": 2, "sender_id": 1, "content": "Ты всё ещё тут но там не я мы делаем много но честно я знаю что буду непонят"},
+                        {"id": 2, "sender_id": 1, "content": "ДИНАСТИИЯЯЯ"},
+                    ]
+                },
             ]
         }
-        self.manager.load_chat_from_json(sample_json)
+        for chat in sample_json["chats"]:
+            self.manager.load_chat_from_json(chat)
         self.render_chat_list()
 
     def render_chat_list(self):
@@ -258,6 +303,7 @@ class MainWindow(QWidget):
         chat_name = self.create_chat_popup.search_line.text().strip() or "Новый чат"
 
         # Формируем словарь, как если бы он пришел с сервера, и кладем в менеджер
+        # а если бы артур все сделал то тагда не пришлос фармироват времены
         new_chat_data = {
             "chat_id": int(time.time() * 1000),  # Временный ID чата
             "title": chat_name,
@@ -358,3 +404,8 @@ class MainWindow(QWidget):
         self.chat_menu_popup.adjustSize()
         self.chat_menu_popup.move(global_pos)
         self.chat_menu_popup.show()
+
+
+# кода много, но написано неплохо
+# ставлю B- 
+# снизил потому что настроение не то
