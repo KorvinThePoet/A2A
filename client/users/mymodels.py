@@ -15,7 +15,6 @@ class User:
 class Message:
     id: int
     sender_id: int
-    receiver_id: int
     content: str
     timestamp: Optional[str] = None
     is_read: bool = False
@@ -24,7 +23,6 @@ class Message:
     def from_dict(cls, data: dict) -> "Message":
         return cls(id = data["id"],
                    sender_id = data["sender_id"],
-                   receiver_id = data["receiver_id"],
                    content = data["content"],
                    timestamp = data.get("timestamp"),
                    is_read = data.get("is_read", False)
@@ -38,6 +36,7 @@ class Chat:
     messages: List[Message] = field(default_factory=list)
     users: List[User] = field(default_factory=list)
     unread_count: int = 0
+    admin: bool = True
 
     @property
     def last_message(self) -> Optional[Message]:
@@ -49,5 +48,7 @@ class Chat:
             chat_id = data["chat_id"],
             title = data["title"],
             messages = [Message.from_dict(m) for m in data.get("messages", [])],
-            users = [User.from_dict(u) for u in data.get("users", [])]
+            users = [User.from_dict(u) for u in data.get("users", [])],
+            unread_count = data.get("unread_count", 0),
+            admin = data.get("admin", True)
         )

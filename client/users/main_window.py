@@ -1,21 +1,30 @@
 import os
+import time
+from typing import List, Optional
 from PyQt6.QtWidgets import QWidget
 from PyQt6 import uic
 from PyQt6.QtCore import Qt
+from mymodels import Chat, Message, User
+from chat_manager import ChatManager
+from PyQt6.QtWidgets import QWidget, QSizePolicy
 
 
 class MainWindow(QWidget):
-    def __init__(self):
+    def __init__(self, current_user_id: int = 2):
         super().__init__()
         ui_path = os.path.join(os.path.dirname(__file__), "ui_files/main.ui")
         uic.loadUi(ui_path, self)
+
+        # Инициализируем менеджер данных и ID текущего открытого чата
+        self.manager = ChatManager(current_user_id=current_user_id)
+        self.active_chat_id: Optional[int] = None
 
         # 1. Создаем подложку-блокировщик на всё главное окно
         self.overlay = QWidget(self)
         self.overlay.setStyleSheet("background-color: rgba(0, 0, 0, 120);")
         self.overlay.hide()
 
-        # 2. Загружаем ChatOrGroup.ui ВНУТРЬ подложки
+        # 2. Загружаем попапы внутрь подложки
         popup_path = os.path.join(os.path.dirname(__file__), "ui_files/ChatOrGroup.ui")
         self.popup = QWidget(self.overlay)
         uic.loadUi(popup_path, self.popup)
@@ -30,7 +39,7 @@ class MainWindow(QWidget):
         self.create_group_popup = QWidget(self.overlay)
         uic.loadUi(create_group_path, self.create_group_popup)
         self.create_group_popup.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        
+
         group_settings_path = os.path.join(os.path.dirname(__file__), "ui_files/GroupSettings.ui")
         self.group_settings_popup = QWidget(self.overlay)
         uic.loadUi(group_settings_path, self.group_settings_popup)
@@ -40,10 +49,20 @@ class MainWindow(QWidget):
         self.settings_popup = QWidget(self, Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint)
         uic.loadUi(settings_path, self.settings_popup)
         self.settings_popup.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        
+
+        chatMenu_path = os.path.join(os.path.dirname(__file__), "ui_files/ChatMenu.ui")
+        self.chat_menu_popup = QWidget(self, Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint)
+        uic.loadUi(chatMenu_path, self.chat_menu_popup)
+        self.chat_menu_popup.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+
+        # Запоминаем ID чата, по которому нажали правой кнопкой
+        self.selected_chat_id: Optional[int] = None
+
         self.chat_search_input.hide()
         self.search_btn.clicked.connect(self.toggle_chat_search)
         self.chat_search_input.textChanged.connect(self.filter_chats)
+
+        self.chat_now.widget().layout().setAlignment(Qt.AlignmentFlag.AlignTop)
 
 
         # Привязываем кнопки
@@ -58,59 +77,201 @@ class MainWindow(QWidget):
         self.create_chat_popup.close_btn.clicked.connect(self.close_all_popups)
         self.create_chat_popup.create_btn.clicked.connect(self.add_new_chat)
         self.run.clicked.connect(self.sendMessage)
+        self.message.returnPressed.connect(self.sendMessage)
+        self.settings_popup.exit_btn.clicked.connect(self.exit)
+
+        # Пример: загрузка тестового JSON при старте (потом замените на ответ от сервера)
+        self.load_initial_data()
+
+    def load_initial_data(self):
+        sample_json = {
+            "chat_id": 1,
+            "title": "Arthur",
+            "users": [
+                {"id": 1, "username": "Arthur"},
+                {"id": 2, "username": "Aslanbek"}
+            ],
+            "messages": [
+                {"id": 1, "sender_id": 2, "content": "Hello!"},
+                {"id": 2, "sender_id": 1, "content": "Hey, how are you?"},
+                {"id": 2, "sender_id": 1, "content": "Hey?"},
+                {"id": 2, "sender_id": 1, "content": "YO why are you ignoring me?"},
+                {"id": 1, "sender_id": 2, "content": "Ди нах*й!"},
+                {"id": 1, "sender_id": 2, "content": "Зайбал писать!"},
+                {"id": 2, "sender_id": 1, "content": "I dont undrstnd u"},
+            ]
+        }
+        self.manager.load_chat_from_json(sample_json)
+        self.render_chat_list()
+
+    def render_chat_list(self):
+        """Отрисовывает левый список чатов из self.manager.chats"""
+        scroll_layout = self.chats.widget().layout()
+        if scroll_layout is None:
+            return
+
+        # Очищаем старые карточки, оставляя нижний Spacer
+        while scroll_layout.count() > 1:
+            item = scroll_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+        for chat in self.manager.chats:
+            chat_item = QWidget()
+            item_path = os.path.join(os.path.dirname(__file__), "ui_files/ChatItem.ui")
+            uic.loadUi(item_path, chat_item)
+
+            chat_item.name_label.setText(chat.title)
+            last_text = chat.last_message.content if chat.last_message else "Нет сообщений"
+            if len(last_text) < 14:
+                chat_item.msg_label.setText(last_text)
+            else:
+                tmp_last_text = last_text[0:10] + "..."
+                chat_item.msg_label.setText(tmp_last_text)
+                
+
+            chat_item.setCursor(Qt.CursorShape.PointingHandCursor)
+            # Передаем именно chat.chat_id
+            chat_item.mousePressEvent = lambda event, cid=chat.chat_id: (
+                self.open_chat(cid) if event.button() == Qt.MouseButton.LeftButton else None
+            )
+
+            chat_item.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            chat_item.customContextMenuRequested.connect(
+                lambda pos, widget=chat_item, cid=chat.chat_id: self.show_chat_menu(pos, widget, cid)
+            )
+
+            scroll_layout.insertWidget(scroll_layout.count() - 1, chat_item)
+
+    def open_chat(self, chat_id: int):
+        """Открывает чат по chat_id: берет сообщения из кэша и отрисовывает"""
+        self.active_chat_id = chat_id
+        chat = self.manager.get_chat(chat_id)
+        if not chat:
+            return
+
+        self.username_label.setText(chat.title)
+        
+        # Здесь в будущем можно запускать фоновый запрос к серверу за новыми сообщениями
+        messages = self.manager.get_messages(chat_id)
+        self.render_messages(messages)
+
+    def render_messages(self, messages: List[Message]):
+        """Очищает правую панель и рисует переданный список сообщений"""
+        scroll_layout = self.chat_now.widget().layout()
+        if scroll_layout is None:
+            return
+
+        while scroll_layout.count() > 1:
+            item = scroll_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+        for msg in messages:
+            self._append_message_widget(msg)
+
+        self._scroll_to_bottom()
+
+
+    def _append_message_widget(self, msg: Message):
+        """Создает и вставляет один пузырь сообщения (свой или чужой)"""
+        scroll_layout = self.chat_now.widget().layout()
+        if scroll_layout is None:
+            return
+
+        is_mine = (msg.sender_id == self.manager.current_user_id)
+        ui_file = "ui_files/outMessage.ui" if is_mine else "ui_files/inMessage.ui"
+        align = Qt.AlignmentFlag.AlignRight if is_mine else Qt.AlignmentFlag.AlignLeft
+
+        msg_widget = QWidget()
+        item_path = os.path.join(os.path.dirname(__file__), ui_file)
+        uic.loadUi(item_path, msg_widget)
+        msg_widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+
+        label = msg_widget.message_label
+        label.setText(msg.content)
+        label.setWordWrap(True)
+
+        # Ограничиваем максимальную ширину текста (подберите под ширину окна чата)
+        max_text_width = 600
+        label.setMaximumWidth(max_text_width)
+        label.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+
+        # Принудительно вычисляем реальную высоту текста после переноса строк
+        label.adjustSize()
+        if label.hasHeightForWidth():
+            real_height = label.heightForWidth(label.width())
+            label.setMinimumHeight(real_height)
+
+        # Снимаем жесткие ограничения с самого пузыря и обновляем его размер
+        msg_widget.setMinimumHeight(0)
+        msg_widget.setMaximumHeight(16777215)
+        msg_widget.adjustSize()
+
+        if scroll_layout.count() > 0:
+            scroll_layout.insertWidget(scroll_layout.count() - 1, msg_widget, alignment=align)
+        else:
+            scroll_layout.addWidget(msg_widget, alignment=align)
+
+            # Запрещаем QVBoxLayout растягивать пузырь по вертикали
+        msg_widget.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        msg_widget.adjustSize()
+        msg_widget.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Maximum)
+
+
+
+
+    def _scroll_to_bottom(self):
+        scrollbar = self.chat_now.verticalScrollBar()
+        scrollbar.setValue(scrollbar.maximum())
 
     def sendMessage(self):
-        if self.username_label.text().strip() == "":
+        if self.active_chat_id is None:
             self.message.clear()
             return
-        msg = self.message.text().strip()
-        if not msg:
+
+        text = self.message.text().strip()
+        if not text:
             return
 
-        scroll_content = self.chat_now.widget()
-        scroll_layout = scroll_content.layout()
+        chat = self.manager.get_chat(self.active_chat_id)
+        if not chat:
+            return
 
-        chat_now_item = QWidget()
-        item_path = os.path.join(os.path.dirname(__file__), "ui_files/outMessage.ui")
-        uic.loadUi(item_path, chat_now_item)
 
-        chat_now_item.message_label.setText(msg)
-        if scroll_layout is not None:
-            if scroll_layout.count() > 0:
-                scroll_layout.insertWidget(scroll_layout.count() - 1, chat_now_item)
-            else:
-                scroll_layout.addWidget(chat_now_item)
+        # Создаем объект Message и сохраняем в кэш по active_chat_id
+        new_msg = Message(
+            id=int(time.time() * 1000),  # Временный ID до ответа от сервера
+            sender_id=self.manager.current_user_id,
+            content=text
+        )
+        self.manager.add_message(self.active_chat_id, new_msg)
 
+        # Отрисовываем новое сообщение в ленте и обновляем превью в списке слева
+        self._append_message_widget(new_msg)
+        self._scroll_to_bottom()
+        self.render_chat_list()
+        
         self.message.clear()
 
     def add_new_chat(self):
-        chat_name = self.create_chat_popup.search_line.text().strip()
-        if not chat_name:
-            chat_name = "Новый чат"
+        chat_name = self.create_chat_popup.search_line.text().strip() or "Новый чат"
 
-        scroll_content = self.chats.widget()
-        scroll_layout = scroll_content.layout()
+        # Формируем словарь, как если бы он пришел с сервера, и кладем в менеджер
+        new_chat_data = {
+            "chat_id": int(time.time() * 1000),  # Временный ID чата
+            "title": chat_name,
+            "users": [{"id": self.manager.current_user_id, "username": "Me"}],
+            "messages": []
+        }
+        created_chat = self.manager.load_chat_from_json(new_chat_data)
 
-        chat_item = QWidget()
-        item_path = os.path.join(os.path.dirname(__file__), "ui_files/ChatItem.ui")
-        uic.loadUi(item_path, chat_item)
-
-        chat_item.name_label.setText(chat_name)
-        chat_item.msg_label.setText("")
-        chat_item.setCursor(Qt.CursorShape.PointingHandCursor)
-        chat_item.mousePressEvent = lambda event, name=chat_name: self.open_chat(name)
-
-        if scroll_layout is not None:
-            if scroll_layout.count() > 0:
-                scroll_layout.insertWidget(scroll_layout.count() - 1, chat_item)
-            else:
-                scroll_layout.addWidget(chat_item)
+        self.render_chat_list()
+        self.open_chat(created_chat.chat_id)
 
         self.create_chat_popup.search_line.clear()
         self.close_all_popups()
 
-    def open_chat(self, name):
-        self.username_label.setText(name)
 
     def show_centered_popup(self, target_widget):
         self.popup.hide()
@@ -135,7 +296,6 @@ class MainWindow(QWidget):
 
     def open_create_chat(self):
         self.show_centered_popup(self.create_chat_popup)
-
     def open_create_group(self):
         self.show_centered_popup(self.create_group_popup)
 
@@ -176,7 +336,6 @@ class MainWindow(QWidget):
     def filter_chats(self, text):
         search_text = text.strip().lower()
         scroll_layout = self.chats.widget().layout()
-
         if scroll_layout is None:
             return
 
@@ -185,3 +344,17 @@ class MainWindow(QWidget):
             if widget is not None and hasattr(widget, 'name_label'):
                 chat_name = widget.name_label.text().lower()
                 widget.setVisible(search_text in chat_name)
+
+    def exit(self):
+        from login import LoginWindow
+        self.loginWindow = LoginWindow()
+        self.loginWindow.show()
+        self.close()
+
+    def show_chat_menu(self, pos, widget, chat_id: int):
+        self.selected_chat_id = chat_id  # Сохраняем ID выбранного чата
+        global_pos = widget.mapToGlobal(pos)
+
+        self.chat_menu_popup.adjustSize()
+        self.chat_menu_popup.move(global_pos)
+        self.chat_menu_popup.show()

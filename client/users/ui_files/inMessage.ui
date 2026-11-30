@@ -7,14 +7,14 @@
     <x>0</x>
     <y>0</y>
     <width>200</width>
-    <height>40</height>
+    <height>53</height>
    </rect>
   </property>
-  <property name="maximumSize">
-   <size>
-    <width>200</width>
-    <height>40</height>
-   </size>
+  <property name="sizePolicy">
+   <sizepolicy hsizetype="Preferred" vsizetype="Minimum">
+    <horstretch>0</horstretch>
+    <verstretch>0</verstretch>
+   </sizepolicy>
   </property>
   <property name="windowTitle">
    <string>Form</string>
@@ -33,10 +33,60 @@ QWidget#inMessage QLabel {
     background-color: transparent;
     color: #212121;
     font-size: 13px;
-    padding: 6px 10px;
 }
 </string>
   </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="sizeConstraint">
+    <enum>QLayout::SizeConstraint::SetDefaultConstraint</enum>
+   </property>
+   <property name="leftMargin">
+    <number>12</number>
+   </property>
+   <property name="topMargin">
+    <number>8</number>
+   </property>
+   <property name="rightMargin">
+    <number>12</number>
+   </property>
+   <property name="bottomMargin">
+    <number>8</number>
+   </property>
+   <item>
+    <widget class="QLabel" name="message_label">
+     <property name="sizePolicy">
+      <sizepolicy hsizetype="Preferred" vsizetype="MinimumExpanding">
+       <horstretch>0</horstretch>
+       <verstretch>0</verstretch>
+      </sizepolicy>
+     </property>
+     <property name="styleSheet">
+      <string notr="true">/* Пузырь входящего сообщения (светлый белый с мягкой обводкой) */
+QWidget#inMessage {
+    background-color: #ffffff;
+    border: 1px solid #dbe4f0;
+    border-radius: 12px;
+    border-bottom-left-radius: 2px;
+}
+
+/* Текст внутри сообщения */
+QWidget#inMessage QLabel#message_label {
+    background-color: transparent;
+    color: #212121;
+    font-size: 13px;
+    padding: 6px 10px;
+}
+</string>
+     </property>
+     <property name="text">
+      <string/>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+  </layout>
  </widget>
  <resources/>
  <connections/>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>ChatMenu</class>
+ <widget class="QWidget" name="ChatMenu">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>186</width>
+    <height>53</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Form</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">/* Фон и тонкая рамка всплывающего контекстного меню */
+QWidget#ChatMenu {
+    background-color: #ffffff;
+    border: 1px solid #cfd8dc;
+    border-radius: 8px;
+}
+
+/* Обычные кнопки внутри меню (Rename) */
+QWidget#ChatMenu QPushButton {
+    background-color: transparent;
+    color: #212121;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 14px;
+    text-align: left;
+    font-size: 13px;
+}
+
+QWidget#ChatMenu QPushButton:hover {
+    background-color: #e3f2fd;
+    color: #0d47a1;
+}
+
+
+QWidget#ChatMenu QPushButton#delete_btn {
+    color: #d32f2f;
+}
+
+QWidget#ChatMenu QPushButton#delete_btn:hover {
+    background-color: #ffebee;
+}
+</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout_2">
+   <item>
+    <layout class="QVBoxLayout" name="verticalLayout">
+     <item>
+      <widget class="QPushButton" name="delete_btn">
+       <property name="text">
+        <string>Delete</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
