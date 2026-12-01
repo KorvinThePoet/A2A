@@ -4,10 +4,10 @@ from typing import List, Optional
 from PyQt6.QtWidgets import QWidget
 from PyQt6 import uic
 from PyQt6.QtCore import Qt
-from mymodels import Chat, Message, User, MessageStatus
-from chat_manager import ChatManager
+from users.mymodels import Chat, Message, User, MessageStatus
+from users.chat_manager import ChatManager
 from PyQt6.QtWidgets import QWidget, QSizePolicy
-
+from datetime import datetime
 
 class MainWindow(QWidget):
     def __init__(self, current_user_id: int = 2):
@@ -91,6 +91,7 @@ class MainWindow(QWidget):
         # Пример: загрузка тестового JSON при старте (потом замените на ответ от сервера)
         # ну ладно рас просиш мена
         self.load_initial_data()
+        self.render_chat_list()
 
     def load_initial_data(self):
         sample_json = {
@@ -105,11 +106,11 @@ class MainWindow(QWidget):
                     "messages": [
                         {"id": 1, "sender_id": 2, "content": "Hello!"},
                         {"id": 2, "sender_id": 1, "content": "Hey, how are you?"},
-                        {"id": 2, "sender_id": 1, "content": "Hey?"},
-                        {"id": 2, "sender_id": 1, "content": "YO why are you ignoring me?"},
-                        {"id": 1, "sender_id": 2, "content": "Ди нах*й!"},
-                        {"id": 1, "sender_id": 2, "content": "Зайбал писать!"},
-                        {"id": 2, "sender_id": 1, "content": "I dont undrstnd u"}
+                        {"id": 3, "sender_id": 1, "content": "Hey?"},
+                        {"id": 4, "sender_id": 1, "content": "YO why are you ignoring me?"},
+                        {"id": 5, "sender_id": 2, "content": "Ди нах*й!"},
+                        {"id": 6, "sender_id": 2, "content": "Зайбал писать!"},
+                        {"id": 7, "sender_id": 1, "content": "I dont undrstnd u"}
                     ]
                 },
                 {
@@ -120,27 +121,27 @@ class MainWindow(QWidget):
                         {"id": 2, "username": "Aslanbek", "last_online": "30.11.2026T20:56:33"}
                     ],
                     "messages": [
-                        {"id": 1, "sender_id": 2, "content": "Давалке МСК стерляю сиги кавбой!"},
-                        {"id": 2, "sender_id": 2, "content": "я киню тебя точно также"},
-                        {"id": 2, "sender_id": 2, "content": "только чуть чуть другой"},
-                        {"id": 2, "sender_id": 2, "content": "Стеснялась все снимать "},
-                        {"id": 2, "sender_id": 2, "content": "окей прикрой ебальник рукой?"},
-                        {"id": 2, "sender_id": 2, "content": "Я смотрю в зеркало все"},
-                        {"id": 2, "sender_id": 2, "content": "так же но не стану собой"},
-                        {"id": 1, "sender_id": 1, "content": "Люблю маскву"},
-                        {"id": 1, "sender_id": 1, "content": "но зайбали все москвоские шалавы!"},
-                        {"id": 2, "sender_id": 1, "content": "В уродстве вижу красоту"},
-                        {"id": 2, "sender_id": 1, "content": "В уродстве мая красота"},
-                        {"id": 2, "sender_id": 1, "content": "Теперь на вы ведь ты давно уже не та"},
-                        {"id": 2, "sender_id": 1, "content": "Давай я тебя порежу а ты мне выстрелишь в лоб"},
-                        {"id": 2, "sender_id": 1, "content": "Мы психопаты флексим так как будто завтра умрём"},
-                        {"id": 2, "sender_id": 1, "content": "Но это вряд ли поймал и белый дым чё-то чернит потолок"},
-                        {"id": 2, "sender_id": 1, "content": "На время завязал теперь"},
-                        {"id": 2, "sender_id": 1, "content": "Я курю так как будто никогда не умел чувство то, что я пиздец отупел"},
-                        {"id": 2, "sender_id": 1, "content": "Ты не стреляешь давай дам прицел сумма большая как будто я даун"},
-                        {"id": 2, "sender_id": 1, "content": "Бро не могу думать сегодня ты всё ещё там но не моя"},
-                        {"id": 2, "sender_id": 1, "content": "Ты всё ещё тут но там не я мы делаем много но честно я знаю что буду непонят"},
-                        {"id": 2, "sender_id": 1, "content": "ДИНАСТИИЯЯЯ"},
+                        {"id": 8, "sender_id": 2, "content": "Давалке МСК стерляю сиги кавбой!"},
+                        {"id": 9, "sender_id": 2, "content": "я киню тебя точно также"},
+                        {"id": 10, "sender_id": 2, "content": "только чуть чуть другой"},
+                        {"id": 11, "sender_id": 2, "content": "Стеснялась все снимать "},
+                        {"id": 12, "sender_id": 2, "content": "окей прикрой ебальник рукой?"},
+                        {"id": 13, "sender_id": 2, "content": "Я смотрю в зеркало все"},
+                        {"id": 14, "sender_id": 2, "content": "так же но не стану собой"},
+                        {"id": 15, "sender_id": 1, "content": "Люблю маскву"},
+                        {"id": 16, "sender_id": 1, "content": "но зайбали все москвоские шалавы!"},
+                        {"id": 17, "sender_id": 1, "content": "В уродстве вижу красоту"},
+                        {"id": 18, "sender_id": 1, "content": "В уродстве мая красота"},
+                        {"id": 19, "sender_id": 1, "content": "Теперь на вы ведь ты давно уже не та"},
+                        {"id": 20, "sender_id": 1, "content": "Давай я тебя порежу а ты мне выстрелишь в лоб"},
+                        {"id": 21, "sender_id": 1, "content": "Мы психопаты флексим так как будто завтра умрём"},
+                        {"id": 22, "sender_id": 1, "content": "Но это вряд ли поймал и белый дым чё-то чернит потолок"},
+                        {"id": 23, "sender_id": 1, "content": "На время завязал теперь"},
+                        {"id": 24, "sender_id": 1, "content": "Я курю так как будто никогда не умел чувство то, что я пиздец отупел"},
+                        {"id": 25, "sender_id": 1, "content": "Ты не стреляешь давай дам прицел сумма большая как будто я даун"},
+                        {"id": 26, "sender_id": 1, "content": "Бро не могу думать сегодня ты всё ещё там но не моя"},
+                        {"id": 27, "sender_id": 1, "content": "Ты всё ещё тут но там не я мы делаем много но честно я знаю что буду непонят"},
+                        {"id": 28, "sender_id": 1, "content": "ДИНАСТИИЯЯЯ"},
                     ]
                 },
             ]
@@ -299,6 +300,19 @@ class MainWindow(QWidget):
         self.render_chat_list()
         
         self.message.clear()
+
+    #Вызывается когда сервер принял сообщение от клиента, и вернул одобрение с реальным id
+    def serverApprovedMessage(self, chat_id: int, temp_id: int, real_id: int, created_at_iso: str):
+        chat = self.manager.get_chat(chat_id)
+        if not chat:
+            return
+
+        for msg in chat.messages:
+            if msg.id == temp_id:
+                msg.id = real_id
+                msg.created_at = datetime.fromisoformat(created_at_iso.replace('Z', '+00:00'))
+                self.manager.mark_message_as_sent(temp_id,real_id,created_at_iso)
+                break
 
     def add_new_chat(self):
         chat_name = self.create_chat_popup.search_line.text().strip() or "Новый чат"

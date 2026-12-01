@@ -1,8 +1,8 @@
 import os
 from PyQt6.QtWidgets import QWidget
 from PyQt6 import uic
-from main_window import MainWindow
-from auth_windows import RegisterWindow, MailWindow
+from users.main_window import MainWindow
+from users.auth_windows import RegisterWindow, MailWindow
 
 
 class LoginWindow(QWidget):
