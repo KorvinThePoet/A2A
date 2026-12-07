@@ -40,8 +40,25 @@ class Message:
                    created_at = ts,
                    status= MessageStatus.READ
                    )
-
-
+#Это те, которые сервер посылает клиенту, а клиент серверу
+@dataclass 
+class MessagePigeon:
+    temp_id: int
+    sender_id: int
+    content: str
+    created_at: Optional[datetime] = None
+    @classmethod
+    def from_dict(cls, data: dict) -> "Message":
+        ts = data.get("created_at")
+        if ts and isinstance(ts, str):
+            # парсинг ISO 8601 формата
+            ts = datetime.fromisoformat(ts.replace('Z', '+00:00'))
+        return cls(id = data["id"],
+                   sender_id = data["sender_id"],
+                   content = data["content"],
+                   created_at = ts,
+                   status= MessageStatus.READ
+                   )
 @dataclass
 class Chat:
     chat_id: int

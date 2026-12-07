@@ -4,8 +4,9 @@ from PyQt6 import uic
 
 
 class PassWindow(QWidget):
-    def __init__(self):
+    def __init__(self, api):
         super().__init__()
+        self.api = api
         ui_path = os.path.join(os.path.dirname(__file__), "ui_files/pas.ui")
         uic.loadUi(ui_path, self)
 
@@ -18,8 +19,9 @@ class PassWindow(QWidget):
 
 
 class MailWindow(QWidget):
-    def __init__(self):
+    def __init__(self, api):
         super().__init__()
+        self.api = api
         ui_path = os.path.join(os.path.dirname(__file__), "ui_files/mail.ui")
         uic.loadUi(ui_path, self)
 
@@ -39,8 +41,9 @@ class MailWindow(QWidget):
 
 
 class RegisterWindow(QWidget):
-    def __init__(self):
+    def __init__(self, api):
         super().__init__()
+        self.api = api
         ui_path = os.path.join(os.path.dirname(__file__), "ui_files/register.ui")
         uic.loadUi(ui_path, self)
 

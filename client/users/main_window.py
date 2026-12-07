@@ -8,9 +8,10 @@ from users.mymodels import Chat, Message, User, MessageStatus
 from users.chat_manager import ChatManager
 from PyQt6.QtWidgets import QWidget, QSizePolicy
 from datetime import datetime
+from network.api import ServerAPI
 
 class MainWindow(QWidget):
-    def __init__(self, current_user_id: int = 2):
+    def __init__(self, api: ServerAPI, current_user: User, token: str):
         super().__init__()
         ui_path = os.path.join(os.path.dirname(__file__), "ui_files/main.ui")
         uic.loadUi(ui_path, self)
@@ -22,6 +23,11 @@ class MainWindow(QWidget):
         # тут можно было просто
         # self.active_chat_id : int | None = None без всяких optional
         self.active_chat_id: Optional[int] = None
+        #На часах 3.14, ура
+        self.api = api
+        self.current_user = current_user
+        self.token = token
+        self.manager = ChatManager(current_user_id=current_user.id)
 
         # 1. Создаем подложку-блокировщик на всё главное окно
         # че такое падлошка
@@ -87,11 +93,22 @@ class MainWindow(QWidget):
         self.run.clicked.connect(self.sendMessage)
         self.message.returnPressed.connect(self.sendMessage)
         self.settings_popup.exit_btn.clicked.connect(self.exit)
-
-        # Пример: загрузка тестового JSON при старте (потом замените на ответ от сервера)
-        # ну ладно рас просиш мена
-        self.load_initial_data()
+        #Мааааагияяяяяя
+        self.api.chats_loaded.connect(self.on_chats_loaded)
+        self.api.messages_loaded.connect(self.on_messages_loaded)
+        self.api.message_sent.connect(self.on_message_sent)
+        self.api.chat_created.connect(self.on_chat_created)
+        #а тут спрашиваем у сервера, крутые ли мы.
         self.render_chat_list()
+        self.api.get_user_chats(self.current_user.id, self.token)
+        
+        
+        #в комментики это, может еще понадобится(и для истории)
+        # # Пример: загрузка тестового JSON при старте (потом замените на ответ от сервера)
+        # # ну ладно рас просиш мена
+        # self.load_initial_data()
+        # self.render_chat_list()
+
 
     def load_initial_data(self):
         sample_json = {
@@ -150,6 +167,49 @@ class MainWindow(QWidget):
             self.manager.load_chat_from_json(chat)
         self.render_chat_list()
 
+    #Ну проверяем че да как по чату
+    def on_chats_loaded(self, ok: bool, chats_data: list, error: str):
+        if not ok:
+            return
+
+        for chat_data in chats_data:
+            self.manager.load_chat_from_json(chat_data)
+
+        self.render_chat_list()
+        if self.manager.chats and self.active_chat_id is None:
+            self.open_chat(self.manager.chats[0].chat_id)
+    #Ну проверяем че да как по мессаджу
+    def on_messages_loaded(self, chat_id: int, ok: bool, messages_data: list, error: str):
+        if not ok:
+            return
+
+        messages = [Message.from_dict(data) for data in messages_data]
+        self.manager.replace_messages(chat_id, messages)
+        if self.active_chat_id == chat_id:
+            self.render_messages(self.manager.get_messages(chat_id))
+        self.render_chat_list()
+    #Думаю не сложно догадаться что делают следующие две методы
+    def on_chat_created(self, ok: bool, body: dict, error: str):
+        if not ok:
+            return
+        chat = Chat(
+            chat_id=int(body["chat_id"]),
+            title=str(body.get("title", "Новый чат")),
+            users=[self.current_user],
+        )
+        self.manager.upsert_chat(chat)
+        self.render_chat_list()
+        self.open_chat(chat.chat_id)
+    
+    def on_message_sent(self, chat_id: int, temp_id: int, ok: bool, body: dict, error: str):
+        if ok:
+            self.manager.confirm_message(chat_id, temp_id, body)
+            if self.active_chat_id == chat_id:
+                self.render_messages(self.manager.get_messages(chat_id))
+            self.render_chat_list()
+        else:
+            self.manager.mark_message_as_waiting(chat_id, temp_id)
+           
     def render_chat_list(self):
         """Отрисовывает левый список чатов из self.manager.chats"""
         scroll_layout = self.chats.widget().layout()
@@ -199,8 +259,10 @@ class MainWindow(QWidget):
         self.username_label.setText(chat.title)
         
         # Здесь в будущем можно запускать фоновый запрос к серверу за новыми сообщениями
-        messages = self.manager.get_messages(chat_id)
-        self.render_messages(messages)
+        #upd, теперь уже можно
+        #messages = self.manager.get_messages(chat_id)
+        self.render_messages(self.manager.get_messages(chat_id))
+        self.api.get_chat_messages(chat_id, self.current_user.id, self.token)
 
     def render_messages(self, messages: List[Message]):
         """Очищает правую панель и рисует переданный список сообщений"""
@@ -284,10 +346,10 @@ class MainWindow(QWidget):
         if not chat:
             return
 
-
+        temp_id = int(time.time() * 1000)
         # Создаем объект Message и сохраняем в кэш по active_chat_id
         new_msg = Message(
-            id=int(time.time() * 1000),  # Временный ID до ответа от сервера
+            id=temp_id,  # Временный ID до ответа от сервера
             sender_id=self.manager.current_user_id,
             content=text,
             status=MessageStatus.WAITING_TO_SEND
@@ -298,8 +360,15 @@ class MainWindow(QWidget):
         self._append_message_widget(new_msg)
         self._scroll_to_bottom()
         self.render_chat_list()
-        
         self.message.clear()
+        #МАаааагия
+        self.api.send_message(
+            chat_id=self.active_chat_id,
+            text=text,
+            temp_message_id=temp_id,
+            user_id=self.current_user.id,
+            token=self.token,
+        )
 
     #Вызывается когда сервер принял сообщение от клиента, и вернул одобрение с реальным id
     def serverApprovedMessage(self, chat_id: int, temp_id: int, real_id: int, created_at_iso: str):

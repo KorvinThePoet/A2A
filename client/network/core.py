@@ -1,75 +1,164 @@
-"""
-Говрою сразу
-это лишь идея
-не я отвечаю за клиент
-но я предложил че то 
-так что вам решать че то
-там 
-далее
-далее
-стоп
-ок
+from __future__ import annotations
 
-"""
+from collections import deque
+from dataclasses import asdict, dataclass, is_dataclass
+from typing import Any
 
-from dataclasses import dataclass, asdict
-from abc import ABC
-import json
+from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtNetwork import QAbstractSocket, QTcpSocket
 
-# ABstract Class
-class BaseDTO(ABC):
+from network.protocol import ProtocolError, decode_json_body, encode_request, take_response
 
-    def to_dict(self):
+
+class BaseDTO:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
-# потом в другой блят файле создаем классы с декоратором @dataclass
-# чтобы to_dict сработала
-# примеро
-# @dataclass
-# class CreateUserDTO(BaseDTO):
-#   username: str
-#   password: str
-# и все, у черта cud = CreateUserDTO(), будет метод cud.to_dict(), потм его
-# в джейсОн json.dumps(cud.to_dict())
-
-
-# теперь в этой суке, надо формировать реквест прям по правилам по христиански амин
+@dataclass
 class Request:
-    def __init__(self, method: str, route: str, payload: BaseDTO | None = None):
-        self.raw = ""
-        self.method = ""
-        self.payload = payload.to_dict() if payload else dict()
-
-    def raw_request(self) -> str:
-        # ретерним реквест прям строкой
-        ...
-
-    def raw_payload(self) -> str:
-        # возвр пейлод прям стркой
-        ...
+    request_id: int
+    method: str
+    route: str
+    payload: dict[str, Any]
+    def to_bytes(self, host: str) -> bytes:
+        return encode_request(self.method, self.route, host, self.payload)
 
 
+@dataclass
 class Response:
-    def __init__(self, raw:str):
-        # получаем сырой респонс, должны превратить его данные в словарь(жиесть)
-        self.data: dict = dict()
-        # еще нужно знать какой статус у ответа, я потом подкорректирую с двумя р коды на серваке
-        self.status = 2000
+    status: int
+    headers: dict[str, str]
+    body: Any
+
+    @property
+    def is_success(self) -> bool:
+        return 200 <= self.status < 300
 
 
-"""
-Итак, текст ФИО еще раз заставил меня убедиться в том, что …
-что это лишь наброски, но этого функционала достаточно, чтобы формировать 
-реквесты и отправлять их уже через socket.write()
-✌️
+class TcpClient(QObject):
+    response_received = pyqtSignal(int, int, object)
+    request_failed = pyqtSignal(int, str)
+    connected = pyqtSignal()
+    disconnected = pyqtSignal()
+    connection_failed = pyqtSignal(str)
 
-я тут еще посмотрел, есть какой QNetworkManager если не впадлу можно будет поробоват
-но я думаю всем впадлу поэтому QTCPSocket в помощь, но есть
-проблем  одна
-там короче же есть readyread так вот, сообщение может прийти в нескольких ответах
-и это просто не срабоает, поэтому надо реализовать класс TcpClient
-которй будет чекать че там по content-length и смотреть чтобы прочитали ровно тсолько 
-сколь там будет
-чур не я
+    def __init__(self, host: str = "127.0.0.1", port: int = 8080, parent=None):
+        super().__init__(parent)
+        self.host = host
+        self.port = port
+        self.host_header = f"{host}:{port}"
 
-"""
+        self.socket = QTcpSocket(self)
+        self.socket.connected.connect(self._on_connected)
+        self.socket.disconnected.connect(self._on_disconnected)
+        self.socket.readyRead.connect(self._on_ready_read)
+        self.socket.errorOccurred.connect(self._on_socket_error)
+
+        self._queue: deque[Request] = deque()
+        self._active_request: Request | None = None
+        self._next_request_id = 1
+        self._receive_buffer = bytearray()
+
+    def connect_to_host(self) -> None:
+        if self.socket.state() == QAbstractSocket.SocketState.UnconnectedState:
+            self.socket.connectToHost(self.host, self.port)
+
+    def disconnect_from_host(self) -> None:
+        self.socket.disconnectFromHost()
+
+    def send_request(self, method: str, route: str, payload: BaseDTO | dict | None = None) -> int:
+        if isinstance(payload, BaseDTO):
+            data = payload.to_dict()
+        elif payload is None:
+            data = {}
+        elif isinstance(payload, dict):
+            data = payload
+
+        request_id = self._next_request_id
+        self._next_request_id += 1
+        request = Request(request_id, method, route, data)
+        self._queue.append(request)
+
+        self.connect_to_host()
+        self._send_next()
+        return request_id
+
+    def on_connected_(self) -> None:
+        self.connected.emit()
+        self._send_next()
+
+    def on_disconnected_(self) -> None:
+        if self._active_request is not None:
+            self.request_failed.emit(
+                self._active_request.request_id,
+                "Я жду ответа"
+            )
+            self._active_request = None
+
+        while self._queue:
+            request = self._queue.popleft()
+            self.request_failed.emit(request.request_id, "Больше надежд нету")
+
+        self._receive_buffer.clear()
+        self.disconnected.emit()
+
+    def send_next_(self) -> None:
+        if self.socket.state() != QAbstractSocket.SocketState.ConnectedState:
+            return
+        if self._active_request is not None or not self._queue:
+            return
+
+        request = self._queue.popleft()
+        self._active_request = request
+        try:
+            frame = request.to_bytes(self.host_header)
+        except Exception as exc:
+            self._active_request = None
+            self.request_failed.emit(request.request_id, str(exc))
+            self._send_next()
+            return
+
+        written = self.socket.write(frame)
+        if written < 0:
+            self._active_request = None
+            self.request_failed.emit(request.request_id, self.socket.errorString())
+            self._send_next()
+
+    def on_ready_read_(self) -> None:
+        self._receive_buffer.extend(bytes(self.socket.readAll()))
+
+        if self._active_request is None:
+            return
+
+        try:
+            frame = take_response(self._receive_buffer)
+            if frame is None:
+                return
+            status, headers, body_bytes = frame
+            body = decode_json_body(body_bytes)
+        except ProtocolError as exc:
+            request_id = self._active_request.request_id
+            self._active_request = None
+            self.request_failed.emit(request_id, str(exc))
+            self._send_next()
+            return
+
+        request_id = self._active_request.request_id
+        self._active_request = None
+        self.response_received.emit(request_id, status, body)
+        self._send_next()
+
+    def on_socket_error_(self, socket_error: QAbstractSocket.SocketError) -> None:
+        if socket_error == QAbstractSocket.SocketError.RemoteHostClosedError:
+            return
+
+        message = self.socket.errorString()
+        if self._active_request is not None:
+            self.request_failed.emit(self._active_request.request_id, message)
+            self._active_request = None
+
+        while self._queue:
+            request = self._queue.popleft()
+            self.request_failed.emit(request.request_id, message)
+
+        self.connection_failed.emit(message)
