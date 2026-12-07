@@ -22,37 +22,40 @@ Requests::Response Chats::route(const Requests::Request& req, Storage& storage) 
     // бял🥀
 
     Chats::ChatController chat_ctrl(storage);
-    if(starts_with(postfix, "create_chat") && req.get_method() == "POST") {
+    if(starts_with(postfix, "chat") && req.get_method() == "POST") {
         return chat_ctrl.create_chat(req.get_body());
     }
-    if(starts_with(postfix, "create_message") && req.get_method() == "POST") {
+    if(starts_with(postfix, "message") && req.get_method() == "POST") {
         return chat_ctrl.create_message(req.get_body());
     }
     if(starts_with(postfix, "add_user") && req.get_method() == "POST") {
         return chat_ctrl.add_user(req.get_body());
     }
-    if(starts_with(postfix, "send_file") && req.get_method() == "POST") {
+    if(starts_with(postfix, "file") && req.get_method() == "POST") {
         return chat_ctrl.send_file(req.get_body());
     }
-    if(starts_with(postfix, "change_user_role") && req.get_method() == "POST") {
+    if(starts_with(postfix, "user_role") && req.get_method() == "PATCH") {
         return chat_ctrl.change_user_role(req.get_body());
     }
 
-    if(starts_with(postfix, "get_chat_from") && req.get_method() == "GET") {
+    if(starts_with(postfix, "chat_from") && req.get_method() == "GET") {
         return chat_ctrl.get_chat_from(req.get_body());
     }
-    if(starts_with(postfix, "get_chat") && req.get_method() == "GET") {
+    if(starts_with(postfix, "chat") && req.get_method() == "GET") {
         return chat_ctrl.get_chat(req.get_body());
     }
-    if(starts_with(postfix, "get_users_chat") && req.get_method() == "GET") {
-        return chat_ctrl.get_users_chat(req.get_body());
+    if(starts_with(postfix, "users_chats") && req.get_method() == "GET") {
+        return chat_ctrl.get_users_chats(req.get_body());
+    }
+    if(starts_with(postfix, "users_in_chat") && req.get_method() == "GET") {
+        return chat_ctrl.get_users_in_chat(req.get_body());
     }
     
 
-    if(starts_with(postfix, "delete_chat") && req.get_method() == "DELETE") {
+    if(starts_with(postfix, "chat") && req.get_method() == "DELETE") {
         return chat_ctrl.delete_chat(req.get_body());
     }
-    if(starts_with(postfix, "delete_message") && req.get_method() == "DELETE") {
+    if(starts_with(postfix, "message") && req.get_method() == "DELETE") {
         return chat_ctrl.delete_message(req.get_body());
     }
 

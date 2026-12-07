@@ -100,60 +100,87 @@ bool starts_with(const std::string& dep, const std::string& arr) {
 }
 
 std::map<std::string, std::string> to_map(const std::string& str) {
-    // TODO дырявое ведро хихи
-    // ALLOWED ONLY double quotion mark ("\"")
-
     std::map<std::string, std::string> result;
-    std::vector<std::string> pairs = split(str, ',');
+    size_t i = 0;
+    const size_t n = str.length();
 
-    for(std::string pair : pairs) {
-        std::string curr_key;
-        std::string curr_val;
-        int i = 0;
-        bool seen = false;
-        for(; i < pair.length(); ++i) {
-            if(pair[i] == '\"' && seen) {
+    
+    auto skip_ws = [&]() {
+        while (i < n && std::isspace(static_cast<unsigned char>(str[i]))) {
+            ++i;
+        }
+    };
+
+    
+    auto parse_string = [&]() -> std::string {
+        skip_ws();
+        if (i >= n || str[i] != '"') {
+            throw std::runtime_error("Expected opening quote '\"'");
+        }
+        ++i;
+
+        std::string out;
+        while (i < n) {
+            if (str[i] == '\\' && i + 1 < n) {
+                
                 ++i;
-                break;
+                out += str[i];
+            } else if (str[i] == '"') {
+                ++i;
+                return out;
+            } else {
+                out += str[i];
             }
-            if(seen) {
-                curr_key += pair[i];
-            }
-            if(pair[i] == '\"') {
-                seen = true;
-                continue;
-            }
+            ++i;
         }
-        
-        seen = false;
-        bool norm = false;
-        for(; i < pair.length(); ++i) {
-            if(pair[i] == ':') {
-                if(!norm)
-                    norm = true;
-                else{
-                    norm = false;
-                    break;
-                }
-            }
-            if(seen && pair[i] == '\"') {
-                break;
-            }
-            if(seen) {
-                curr_val += pair[i];
-            }
-            if(pair[i] == '\"') {
-                seen = true;
-            }
-        }
+        throw std::runtime_error("Unterminated string literal");
+    };
 
-        if(!norm) {
-            std::cout << "ERROR WHILE PARSING";
-            throw std::runtime_error("PARSE ERROR");
-        }
-
-        result[curr_key] = curr_val;
+    skip_ws();
+    
+    bool has_braces = false;
+    if (i < n && str[i] == '{') {
+        has_braces = true;
+        ++i;
     }
+
+    skip_ws();
+    
+    if ((has_braces && i < n && str[i] == '}') || (!has_braces && i == n)) {
+        return result;
+    }
+
+    while (i < n) {
+        std::string key = parse_string();
+
+        skip_ws();
+        if (i >= n || str[i] != ':') {
+            throw std::runtime_error("Expected ':' after key");
+        }
+        ++i;
+
+        std::string val = parse_string();
+        result[key] = val;
+
+        skip_ws();
+        if (has_braces && i < n && str[i] == '}') {
+            ++i;
+            break;
+        }
+        if (!has_braces && i == n) {
+            break;
+        }
+        if (i >= n || str[i] != ',') {
+            throw std::runtime_error("Expected ',' or '}' after value");
+        }
+        ++i;
+    }
+
+    skip_ws();
+    if (i != n) {
+        throw std::runtime_error("Unexpected trailing characters");
+    }
+
     return result;
 }
 

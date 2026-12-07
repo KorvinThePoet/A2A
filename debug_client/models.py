@@ -5,6 +5,7 @@ class Method(Enum):
     GET = "GET"
     PUT = "PUT"
     DELETE = "DELETE"
+    PATCH = "PATCH"
 
 class Route:
     def __init__(self, name: str, path: str, method: Method, fields: None | dict):

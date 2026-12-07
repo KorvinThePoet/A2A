@@ -115,7 +115,7 @@ Requests::Response Chats::ChatController::create_message(const std::string& body
     Chats::AuthenticatedUserRequest aur = {json["token"], json["user_id"]};
     if (aur.is_empty() || !check_auth(aur.user_id, aur.token)
                       or json["chat_id"].empty() || json["user_id"].empty()
-                         or json["text"].empty() || json["time"].empty()) {
+                         or json["text"].empty()) {
         // 403 же форбидден или че
         // а четрыеста адин типа анауthэнтикэйтед
         return Requests::MessageResponse(403, "подкинули" );
@@ -130,6 +130,27 @@ Requests::Response Chats::ChatController::create_message(const std::string& body
     }
     return Requests::MessageResponse(200, "все ок бич");
 }
+
+Requests::Response Chats::ChatController::get_users_chats(const std::string& body) {
+    // body
+    // user_id
+    // token
+    auto json = to_map(body);
+
+    Chats::AuthenticatedUserRequest aur = {json["token"], json["user_id"]};
+    if (aur.is_empty() || !check_auth(aur.user_id, aur.token)) {
+        return Requests::MessageResponse(403, "подкинули рялоно" );
+    }
+
+
+    auto chats = storage.get_all<Chat>(sqlite_orm::inner_join<ChatMember>(
+        sqlite_orm::on(sqlite_orm::c(&Chat::id) == &ChatMember::chat_id)),
+        sqlite_orm::where(sqlite_orm::c(&ChatMember::user_id) == aur.user_id)
+    );
+    
+    return Requests::Response(200, {}, UsersChatsResponse(chats).to_json());
+}
+
 
 Requests::Response Chats::ChatController::delete_message(const std::string& body) {
     // bode
@@ -271,7 +292,7 @@ Requests::Response Chats::ChatController::get_chat(const std::string& body) {
     return get_chat_from(new_body);
 }
 
-Requests::Response Chats::ChatController::get_users_chat(const std::string& body) {
+Requests::Response Chats::ChatController::get_users_in_chat(const std::string& body) {
     // body
     // user_id
     // token

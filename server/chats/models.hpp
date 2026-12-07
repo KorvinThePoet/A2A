@@ -60,12 +60,11 @@ struct MessageResponse : Message{
 };
 
 
-
 struct ChatMembersResponse {
     int chat_id;
     std::vector<ChatMember> members;
 
-    ChatMembersResponse(int chat_id, const std::vector<ChatMember>& mems) : members(mems) {
+    ChatMembersResponse(int chat_id, const std::vector<ChatMember>& mems) :chat_id(chat_id), members(mems) {
 
     }
 
@@ -98,6 +97,38 @@ struct ChatResponse {
         std::map<std::string, std::string> json_shi;
         for(int i = 0; i < messages.size(); ++i) {
             json_shi[std::to_string(i)] = Chats::MessageResponse(messages[i]).to_json();
+        }
+        return map_to_string(json_shi);
+    }
+};
+
+struct ShortChatResponse
+{
+    Chat chat;
+
+    ShortChatResponse(const Chat& chat) : chat(chat) {
+
+    }
+
+    std::string to_json() {
+        std::map<std::string, std::string> json_shi;
+        json_shi["chat_id"] = std::to_string(chat.id);
+        json_shi["chat_title"] = chat.title;
+        return map_to_string(json_shi);
+    }
+};
+
+
+struct UsersChatsResponse {
+    std::vector<Chat> chats;
+    UsersChatsResponse(const std::vector<Chat>& chats) : chats(chats) {
+
+    }
+
+    std::string to_json() {
+        std::map<std::string, std::string> json_shi;
+        for (auto& chat : chats) {
+            json_shi[std::to_string(chat.id)] = ShortChatResponse(chat).to_json();
         }
         return map_to_string(json_shi);
     }

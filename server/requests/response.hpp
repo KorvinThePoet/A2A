@@ -25,7 +25,7 @@ public:
 class MessageResponse : public Response {
 public:
     MessageResponse(int status, std::string message){
-        body = "{'message':'" + message + "'}";
+        body = "{\"message\":\"" + message + "\"}";
         this->status = status;
     }
     

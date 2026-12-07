@@ -3,6 +3,7 @@ from PyQt6.QtCore import pyqtSignal, Qt
 from PyQt6.QtWidgets import QWidget, QMainWindow, QPushButton, QVBoxLayout, QLabel
 from PyQt6.QtNetwork import QTcpSocket, QAbstractSocket
 
+import json
 from db import routes
 
 
@@ -157,7 +158,7 @@ class MainWindow(QMainWindow):
                         f"Host: localhost\n"
                         f"Content-Type: json\n"
                         f"Content-Length: {len(str(payload))}\n\n"
-                        f"{str(payload)}"
+                        f"{json.dumps(payload,separators=(",",":"))}"
             )
             self.socket.write(request.encode())
             print("Sending:")
