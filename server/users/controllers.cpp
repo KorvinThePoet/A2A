@@ -152,7 +152,7 @@ Response Users::UserController::login(const std::string& body) {
         std::string str_token = user.username + std::to_string(std::time(nullptr));
         Token token {-1, hash_token(str_token), user.id, std::time(nullptr) + 100};
         storage.insert<Token>(token);
-        return Response(200, {}, "{\"token\":\"" + str_token + "\"}");
+        return Response(200, {}, "{\"id\":" + std::to_string(user.id) + ",\"token\":\"" + str_token + "\"}");
     }
     return MessageResponse(401, "password is invalid");
 }

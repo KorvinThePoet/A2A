@@ -127,8 +127,9 @@ struct UsersChatsResponse {
 
     std::string to_json() {
         std::map<std::string, std::string> json_shi;
+        int i = 1;
         for (auto& chat : chats) {
-            json_shi[std::to_string(chat.id)] = ShortChatResponse(chat).to_json();
+            json_shi[std::to_string(i++)] = ShortChatResponse(chat).to_json();
         }
         return map_to_string(json_shi);
     }

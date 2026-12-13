@@ -117,6 +117,7 @@ private:
                             Response resp = router_manager.route(req, storage);
                             
                             std::string raw_shi = resp.to_string();
+                            std::cout << "\nSENDING\n" << raw_shi << "\n";
                             send(client_fd, raw_shi.c_str(), raw_shi.length(), 0);
                         }
                     }

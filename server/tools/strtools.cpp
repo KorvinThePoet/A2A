@@ -197,10 +197,19 @@ std::string map_to_string(const std::map<std::string, std::string>& inp) {
         return "{}";
     }
     auto iter = inp.begin();
-    std::string result = "{\"" + iter->first + "\":\"" + iter->second + "\"";
+    std::string result;
+    result = "{\"" + iter->first + "\":";
+    if(!iter->second.empty() && iter->second.at(0) == '{') {
+        result += iter->second;
+    }else 
+        result += "\"" + iter->second + "\"";
     ++iter;
     for(; iter != inp.end(); ++iter) {
-        result += ",\"" + iter->first + "\":\"" + iter->second + "\"";
+        result += ",\"" + iter->first + "\":";
+        if(!iter->second.empty() && iter->second.at(0) == '{') {
+            result += iter->second;
+        }else 
+            result += "\"" + iter->second + "\"";
     }
     result += "}";
     return result;
